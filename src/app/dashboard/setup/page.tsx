@@ -10,6 +10,7 @@ import { Wordmark } from "@/components/Wordmark";
 
 export default function SetupProfile() {
   const router = useRouter();
+  const handleBack = () => router.back();
   const [userId, setUserId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -59,11 +60,21 @@ export default function SetupProfile() {
     }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>;
+  if (loading) return (
+    <main className="min-h-screen flex flex-col p-6">
+      <Button variant="ghost" onClick={handleBack} className="self-start px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+        ← BACK
+      </Button>
+      <div className="flex flex-1 items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>
+    </main>
+  );
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center p-6 min-h-screen">
       <div className="w-full max-w-md">
+        <Button variant="ghost" onClick={handleBack} className="mb-8 px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+          ← BACK
+        </Button>
         <div className="mb-12 text-center">
           <Wordmark className="text-5xl" />
         </div>

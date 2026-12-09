@@ -6,6 +6,7 @@ import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from "fi
 import { auth } from "@/lib/firebase";
 import { Button } from "@/components/Button";
 import { Wordmark } from "@/components/Wordmark";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -145,6 +146,9 @@ export default function LoginPage() {
           )}
         </div>
       </div>
+                    <p className="text-center text-xs text-paper/50 mt-2 font-sans">
+                <Link href="/opt-out" className="underline hover:text-paper">Delete my data</Link>
+              </p>
     </main>
   );
 }

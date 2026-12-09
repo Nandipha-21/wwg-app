@@ -1,3 +1,4 @@
+import { deleteDoc, deleteField } from "firebase/firestore"; // Ensure these are imported at the top
 import { collection, addDoc, getDoc, getDocs, query, where, FieldValue ,doc, setDoc, serverTimestamp, Timestamp } from "firebase/firestore";
 import { db } from "./firebase";
 import { User } from "firebase/auth";
@@ -168,4 +169,27 @@ export async function getUserConfirmedCredits(phone: string) {
   });
 
   return credits;
+}
+// Delete a release and all its associated credits
+export async function deleteReleaseAndCredits(releaseId: string) {
+  // 1. Find all credits for this release
+  const q = query(collection(db, "credits"), where("releaseId", "==", releaseId));
+  const snap = await getDocs(q);
+  
+  // 2. Delete each credit
+  for (const docSnap of snap.docs) {
+    await deleteDoc(doc(db, "credits", docSnap.id));
+  }
+  
+  // 3. Delete the release itself
+  await deleteDoc(doc(db, "releases", releaseId));
+}
+// Find all credits by phone number and delete them
+export async function deleteCreditsByPhone(phone: string) {
+  const q = query(collection(db, "credits"), where("phone", "==", phone));
+  const snap = await getDocs(q);
+  
+  for (const docSnap of snap.docs) {
+    await deleteDoc(doc(db, "credits", docSnap.id));
+  }
 }

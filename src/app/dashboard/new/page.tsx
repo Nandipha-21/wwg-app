@@ -11,6 +11,7 @@ import Link from "next/link";
 
 export default function NewRelease() {
   const router = useRouter();
+  const handleBack = () => router.back();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   
   // Release state
@@ -76,12 +77,24 @@ export default function NewRelease() {
     }
   };
 
-  if (!profile) return <div className="min-h-screen flex items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>;
+  if (!profile) return (
+    <main className="min-h-screen flex flex-col p-6">
+      <Button variant="ghost" onClick={handleBack} className="self-start px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+        ← BACK
+      </Button>
+      <div className="flex flex-1 items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>
+    </main>
+  );
 
   return (
     <main className="flex-1 p-6 md:p-12 max-w-4xl mx-auto w-full">
       <header className="flex justify-between items-center mb-12 border-b border-concrete pb-6">
-       <Wordmark />
+        <div className="flex items-center gap-6">
+          <Button variant="ghost" onClick={handleBack} className="px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+            ← BACK
+          </Button>
+          <Wordmark />
+        </div>
         <span className="font-display tracking-widest text-sm text-paper/50">NEW RELEASE</span>
       </header>
 

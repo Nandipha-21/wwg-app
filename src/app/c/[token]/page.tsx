@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { getCreditByToken, getReleaseById, updateCreditStatus, Credit, Release } from "@/lib/db";
 import { Button } from "@/components/Button";
 import { Wordmark } from "@/components/Wordmark";
@@ -10,6 +10,7 @@ import Link from "next/link";
 // 1. The inner component that does the work
 function ConfirmContent() {
   const params = useParams();
+  const router = useRouter();
   const token = params.token as string;
   
   const [credit, setCredit] = useState<Credit | null>(null);
@@ -36,7 +37,14 @@ function ConfirmContent() {
       if (creditData.status !== "pending") {
         setStatus(creditData.status as "confirmed" | "disputed");
       }
-      
+                    <div className="mt-8 pt-6 border-t border-white/10 text-center">
+                <p className="font-sans text-xs text-paper/40">
+                  Dont want messages like this? Reply STOP or{" "}
+                  <Link href="/opt-out" className="underline hover:text-paper transition-colors">
+                    delete your number here
+                  </Link>.
+                </p>
+              </div>
       setLoading(false);
     }
 
@@ -56,11 +64,22 @@ function ConfirmContent() {
       setUpdating(false);
     }
   };
+  const handleBack = () => router.back();
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>;
+  if (loading) return (
+    <main className="min-h-screen flex flex-col p-6">
+      <Button variant="ghost" onClick={handleBack} className="self-start px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+        ← BACK
+      </Button>
+      <div className="flex flex-1 items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>
+    </main>
+  );
   
   if (!credit || !release) return (
     <main className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+      <Button variant="ghost" onClick={handleBack} className="mb-6 self-start px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+        ← BACK
+      </Button>
       <Wordmark className="mb-12" />
       <h1 className="text-4xl text-hyper mb-4">Link Expired</h1>
       <p className="font-sans text-paper/50">This confirmation link is invalid or has expired.</p>
@@ -70,10 +89,13 @@ function ConfirmContent() {
   return (
     <main className="min-h-screen flex flex-col p-6 items-center justify-center">
       <div className="w-full max-w-md">
-        <div className="text-center mb-12">
-          <Wordmark className="text-5xl mb-4" />
-          <p className="font-display tracking-widest text-paper/50 text-sm">CREDIT CONFIRMATION</p>
-        </div>
+        <Button variant="ghost" onClick={handleBack} className="mb-8 px-0 text-sm tracking-widest text-paper/70 hover:text-hyper">
+          ← BACK
+        </Button>
+      <div className="text-center mb-12">
+  <Wordmark className="text-5xl" />
+  <p className="font-display tracking-widest text-paper/50 text-sm mt-4">DATA REMOVAL</p>
+</div>
 
         <div className="bg-concrete border border-white/10 p-8">
           {status === "idle" ? (
