@@ -24,23 +24,27 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Initialize invisible reCAPTCHA
-      if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {
-          size: "invisible",
-        });
+      const recaptchaContainer = document.getElementById("recaptcha-container");
+      if (!recaptchaContainer) {
+        throw new Error("reCAPTCHA container not found");
       }
 
-      // Firebase requires the phone number to be in E.164 format (e.g., +27821234567)
-      // For this test, we assume the user types the full number with +27
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+      }
+
+      window.recaptchaVerifier = new RecaptchaVerifier(auth!, "recaptcha-container", {
+        size: "invisible",
+      });
+
       const formattedPhone = phone.startsWith("+") ? phone : `+27${phone.substring(1)}`;
 
-      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, window.recaptchaVerifier);
+      const confirmation = await signInWithPhoneNumber(auth!, formattedPhone, window.recaptchaVerifier);
       setConfirmationResult(confirmation);
       setStep("code");
     } catch (err: unknown) {
       console.error(err);
-      const errorMessage = err instanceof Error ? err.message : "Invalid code. Try again.";
+      const errorMessage = err instanceof Error ? err.message : "Failed to send code. Check your phone number.";
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -55,23 +59,31 @@ export default function LoginPage() {
     try {
       if (!confirmationResult) throw new Error("No confirmation result");
       
-      // Verify the code
-     await confirmationResult.confirm(code);
-      
-      // If successful, the user is signed in. 
-      // We will route them to the dashboard.
-      // We'll build the DB user creation next round.
+      await confirmationResult.confirm(code);
       router.push("/dashboard"); 
     } catch (err: unknown) {
       console.error(err);
-      setError("Invalid code. Try again.");
+      const errorMessage = err instanceof Error ? err.message : "Invalid code. Try again.";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="flex-1 flex flex-col items-center justify-center p-6 min-h-screen">
+    <main className="flex-1 flex flex-col items-center justify-center p-6 min-h-screen relative">
+      
+      {/* BACK BUTTON */}
+      <div className="absolute top-6 left-6 md:top-12 md:left-12">
+        <Button 
+          variant="ghost" 
+          onClick={() => router.back()} 
+          className="px-0 text-sm tracking-widest text-paper/50 hover:text-hyper transition-colors"
+        >
+          ← BACK
+        </Button>
+      </div>
+
       <div className="w-full max-w-md">
         <div className="mb-12 text-center">
           <Wordmark className="text-5xl" />
@@ -83,7 +95,7 @@ export default function LoginPage() {
               <div>
                 <h1 className="text-3xl mb-2 text-hyper">Enter Number</h1>
                 <p className="font-sans text-paper/60 text-sm">
-                  We&apos;ll send a code to verify your identity.
+                  We will send a code to verify your identity.
                 </p>
               </div>
 
@@ -106,6 +118,13 @@ export default function LoginPage() {
               </Button>
               
               <div id="recaptcha-container"></div>
+
+              <p className="text-center text-xs text-paper/50 mt-4 font-sans">
+                By continuing you agree to our <Link href="/privacy" className="underline hover:text-hyper">Privacy Policy</Link>.
+              </p>
+              <p className="text-center text-xs text-paper/50 mt-2 font-sans">
+                <Link href="/opt-out" className="underline hover:text-paper">Delete my data</Link>
+              </p>
             </form>
           ) : (
             <form onSubmit={handleVerifyCode} className="flex flex-col gap-6">
@@ -146,9 +165,6 @@ export default function LoginPage() {
           )}
         </div>
       </div>
-                    <p className="text-center text-xs text-paper/50 mt-2 font-sans">
-                <Link href="/opt-out" className="underline hover:text-paper">Delete my data</Link>
-              </p>
     </main>
   );
 }

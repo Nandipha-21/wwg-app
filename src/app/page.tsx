@@ -11,7 +11,9 @@ export default function Home() {
         loop
         muted
         playsInline
-        className="fixed top-0 left-0 w-full h-full object-cover -z-20"
+        disablePictureInPicture
+        disableRemotePlayback
+        className="fixed top-0 left-0 w-full h-full object-cover -z-20 pointer-events-none"
       >
         <source src="/homepage.mp4" type="video/mp4" />
       </video>
@@ -22,8 +24,7 @@ export default function Home() {
       {/* 3. Your Content */}
       <main className="relative z-10 flex-1 flex flex-col min-h-screen">
         
-        {/* HERE IS THE FIX: Added bg-void and removed the border */}
-        <header className="p-6 flex justify-between items-center bg-void">
+        <header className="sticky top-0 z-50 p-6 flex justify-between items-center bg-concrete/95 backdrop-blur-sm border-b border-white/5">
           <Wordmark />
           <nav className="flex gap-6 font-display text-sm tracking-widest uppercase">
             <Link href="/login" className="hover:text-hyper transition-colors text-paper">Sign In</Link>
@@ -52,7 +53,8 @@ export default function Home() {
             </Link>
           </div>
         </section>
-                {/* Footer */}
+
+        {/* Footer */}
         <footer className="p-6 border-t border-concrete text-center flex gap-4 justify-center mt-auto">
           <Link href="/privacy" className="font-sans text-xs text-paper/50 hover:text-paper">Privacy Policy</Link>
           <Link href="/opt-out" className="font-sans text-xs text-paper/50 hover:text-paper">Opt-Out / Delete Data</Link>

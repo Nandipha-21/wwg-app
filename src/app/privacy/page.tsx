@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         </p>
 
         <p className="font-sans text-lg mb-6">
-          We keep your information only as long as your account exists. For questions or complaints, contact <strong>[Ntandoyenkosi Maholwana]</strong>, our Information Officer, at <a href="mailto:your-email@example.com" className="text-hyper underline">your-email@example.com</a>.
+          We keep your information only as long as your account exists. For questions or complaints, contact <strong>[Ntandoyenkosi Maholwana]</strong>, our Information Officer, at <a href="mailto:WWG.Information.Officer@gmail.com" className="text-hyper underline">WWG.Information.Officer@gmail.com</a>.
         </p>
       </div>
     </main>
