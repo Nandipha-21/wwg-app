@@ -3,13 +3,13 @@
 import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase"; // Import auth
+import { onAuthStateChanged } from "firebase/auth"; // Import auth listener
 import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/Button";
 import { Release, Credit } from "@/lib/db";
 import Link from "next/link";
 
-// 1. Move the actual logic into an inner component
 function ReleaseContent() {
   const params = useParams();
   const router = useRouter();
@@ -18,12 +18,20 @@ function ReleaseContent() {
   const [release, setRelease] = useState<Release | null>(null);
   const [credits, setCredits] = useState<Credit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isOwner, setIsOwner] = useState(false); // Check if current user is the creator
 
   useEffect(() => {
+    // Check if the logged-in user is the owner
+    const unsubscribe = onAuthStateChanged(auth!, (user) => {
+      if (user) {
+        setIsOwner(user.uid === release?.ownerId);
+      }
+    });
+
     async function fetchRelease() {
       if (!slug) return;
       
-      const q = query(collection(db, "releases"), where("slug", "==", slug));
+      const q = query(collection(db!, "releases"), where("slug", "==", slug));
       const snap = await getDocs(q);
       
       if (snap.empty) {
@@ -33,8 +41,13 @@ function ReleaseContent() {
 
       const releaseData = { id: snap.docs[0].id, ...snap.docs[0].data() } as Release;
       setRelease(releaseData);
+      
+      // Update owner check once release is loaded
+      if (auth?.currentUser) {
+        setIsOwner(auth.currentUser.uid === releaseData.ownerId);
+      }
 
-      const creditsQuery = query(collection(db, "credits"), where("releaseId", "==", releaseData.id));
+      const creditsQuery = query(collection(db!, "credits"), where("releaseId", "==", releaseData.id));
       const creditsSnap = await getDocs(creditsQuery);
       
       const creditsData: Credit[] = [];
@@ -47,13 +60,21 @@ function ReleaseContent() {
     }
 
     fetchRelease();
-  }, [slug]);
+    return () => unsubscribe();
+  }, [slug, release?.ownerId]);
 
   const handleShare = () => {
     const url = window.location.href;
     navigator.clipboard.writeText(url);
-    alert("Link copied to clipboard!");
+    alert("Public Release Link copied!");
   };
+
+  const handleCopyConfirmLink = (token: string, name: string) => {
+    const url = `${window.location.origin}/c/${token}`;
+    navigator.clipboard.writeText(url);
+    alert(`Confirmation link for ${name} copied! Send this to them on WhatsApp.`);
+  };
+
   const handleBack = () => router.back();
 
   if (loading) return (
@@ -84,7 +105,7 @@ function ReleaseContent() {
           </Button>
           <Wordmark />
         </div>
-        <Button variant="ghost" onClick={handleShare}>Share Link</Button>
+        <Button variant="ghost" onClick={handleShare}>Share Public Link</Button>
       </header>
 
       <div className="flex flex-col items-start gap-4 mb-16">
@@ -103,23 +124,36 @@ function ReleaseContent() {
         <h2 className="font-display text-2xl text-toxic mb-6 border-b border-white/10 pb-2">The Crew</h2>
         <div className="flex flex-col gap-4">
           {credits.map((credit) => (
-            <div key={credit.id} className="flex justify-between items-center bg-concrete p-4 border border-white/5">
+            <div key={credit.id} className="flex flex-col md:flex-row justify-between md:items-center bg-concrete p-4 border border-white/5 gap-4">
               <div className="flex flex-col">
                 <span className="font-display text-xl">{credit.name}</span>
                 <span className="font-sans text-sm text-paper/50">{credit.role}</span>
               </div>
               
-              {credit.status === "confirmed" ? (
-                <span className="text-toxic text-2xl" title="Confirmed">✓</span>
-              ) : (
-                <span className="text-paper/20 text-sm font-sans uppercase tracking-widest">Pending</span>
-              )}
+              <div className="flex items-center gap-4">
+                {credit.status === "confirmed" ? (
+                  <span className="text-toxic text-2xl" title="Confirmed">✓</span>
+                ) : (
+                  <span className="text-paper/20 text-sm font-sans uppercase tracking-widest">Pending</span>
+                )}
+
+                {/* IF YOU ARE THE OWNER AND IT'S PENDING, SHOW THE COPY BUTTON */}
+                {isOwner && credit.status === "pending" && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => handleCopyConfirmLink(credit.token, credit.name)}
+                    className="text-xs px-3 py-2 border-hyper text-hyper hover:bg-hyper hover:text-void"
+                  >
+                    Copy Confirm Link
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </div>
 
-           <div className="mt-24 pt-8 border-t border-concrete flex flex-col md:flex-row justify-between items-center gap-4">
+      <div className="mt-24 pt-8 border-t border-concrete flex flex-col md:flex-row justify-between items-center gap-4">
         <p className="font-sans text-sm text-paper/40 max-w-xl">
           Credits are confirmed by the people named. This is a record of credit, not a legal claim of ownership.
         </p>
@@ -133,7 +167,6 @@ function ReleaseContent() {
   );
 }
 
-// 2. The default export wraps it in Suspense
 export default function ReleasePageClient() {
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-hyper font-display text-2xl animate-pulse">Loading...</div>}>
